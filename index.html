@@ -1,0 +1,1466 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>水槍乘法射擊大亂鬥｜夏日海灘・全班連線・雙人對決</title>
+  <style>
+    :root {
+      --sky-top: #0ea5e9;
+      --sky-mid: #7dd3fc;
+      --sky-bottom: #e0f2fe;
+      --sea-top: #0284c7;
+      --sea-bottom: #0369a1;
+      --sand: #fde68a;
+      --sand-dark: #f59e0b;
+      --card-bg: rgba(255, 255, 255, 0.94);
+      --ink: #0f172a;
+      --muted: #475569;
+      --p1: #0284c7;
+      --p2: #e11d48;
+      --good: #16a34a;
+      --bad: #dc2626;
+      --accent: #f97316;
+    }
+
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; user-select: none; }
+    html, body {
+      margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden;
+      font-family: "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", system-ui, sans-serif;
+      background: linear-gradient(180deg, var(--sky-top) 0%, var(--sky-mid) 36%, var(--sky-bottom) 46%, var(--sea-top) 46%, var(--sea-bottom) 100%);
+      color: var(--ink);
+    }
+
+    /* 夏日海灘動態背景 */
+    .sun {
+      position: fixed; top: 14px; right: 26px; width: 92px; height: 92px; border-radius: 50%;
+      background: radial-gradient(circle, #fef9c3 0%, #facc15 62%, #f59e0b 100%);
+      box-shadow: 0 0 55px rgba(250, 204, 21, 0.85); pointer-events: none; z-index: 0;
+      animation: sunPulse 4s ease-in-out infinite;
+    }
+    @keyframes sunPulse {
+      0%, 100% { transform: scale(1); }
+      50% { transform: scale(1.08); }
+    }
+    .cloud {
+      position: fixed; background: rgba(255,255,255,0.9); border-radius: 999px;
+      pointer-events: none; z-index: 0; filter: drop-shadow(0 8px 14px rgba(14,165,233,0.18));
+      animation: cloudDrift 28s linear infinite;
+    }
+    .c1 { width: 170px; height: 52px; top: 34px; left: -180px; animation-duration: 32s; }
+    .c2 { width: 130px; height: 42px; top: 82px; left: -160px; animation-duration: 26s; animation-delay: 8s; }
+    .c3 { width: 150px; height: 46px; top: 56px; left: -170px; animation-duration: 36s; animation-delay: 16s; }
+    @keyframes cloudDrift {
+      from { transform: translateX(0); }
+      to { transform: translateX(calc(100vw + 360px)); }
+    }
+    .wave-bar {
+      position: fixed; left: 0; right: 0; bottom: 26px; height: 22px; z-index: 1; pointer-events: none;
+      background: repeating-radial-gradient(circle at 20px 22px, transparent 0, transparent 16px, rgba(255,255,255,0.45) 17px, rgba(255,255,255,0.45) 22px);
+      background-size: 40px 22px;
+      animation: waveMove 2.8s linear infinite;
+    }
+    @keyframes waveMove {
+      from { background-position-x: 0; }
+      to { background-position-x: 40px; }
+    }
+
+    .screen { position: absolute; inset: 0; display: none; flex-direction: column; z-index: 2; }
+    .screen.active { display: flex; }
+
+    /* Home / Lobby */
+    .lobby-wrap {
+      position: relative; z-index: 2; margin: auto; width: min(1020px, 95vw);
+      max-height: 94vh; overflow-y: auto; padding: 26px;
+      background: var(--card-bg); border-radius: 30px;
+      box-shadow: 0 24px 64px rgba(3, 105, 161, 0.38);
+      border: 5px solid rgba(255,255,255,0.96);
+    }
+    .title {
+      text-align: center; margin: 0 0 6px; font-size: clamp(30px, 4.6vw, 48px);
+      font-weight: 900; color: #0369a1; letter-spacing: 1.5px;
+      text-shadow: 0 4px 0 #bae6fd;
+    }
+    .subtitle { text-align: center; margin: 0 0 14px; color: var(--muted); font-size: 16px; font-weight: 700; }
+
+    .status-pill {
+      display: inline-flex; align-items: center; gap: 8px; padding: 7px 16px;
+      border-radius: 999px; font-size: 13px; font-weight: 800; margin: 0 auto 18px;
+      background: #e0f2fe; color: #0369a1; border: 2px solid #7dd3fc;
+    }
+    .status-pill.online { background: #dcfce7; color: #166534; border-color: #86efac; }
+    .status-pill.local { background: #fef3c7; color: #92400e; border-color: #fcd34d; }
+    .center-row { display: flex; justify-content: center; }
+
+    .mode-grid {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 14px; margin-bottom: 18px;
+    }
+    .mode-card {
+      border: 3px solid rgba(255,255,255,0.7); border-radius: 24px; padding: 20px 14px;
+      cursor: pointer; text-align: center; transition: transform .15s ease, box-shadow .15s ease;
+      color: #fff; font-weight: 800; box-shadow: 0 10px 24px rgba(15,23,42,0.18);
+    }
+    .mode-card:hover { transform: translateY(-5px) scale(1.02); box-shadow: 0 16px 32px rgba(15,23,42,0.24); }
+    .mode-card:active { transform: translateY(0); }
+    .m-solo { background: linear-gradient(135deg, #0ea5e9, #0284c7); }
+    .m-duo { background: linear-gradient(135deg, #f43f5e, #e11d48); }
+    .m-host { background: linear-gradient(135deg, #8b5cf6, #6d28d9); }
+    .m-join { background: linear-gradient(135deg, #10b981, #059669); }
+    .mode-icon { font-size: 46px; display: block; margin-bottom: 6px; }
+    .mode-name { font-size: 21px; display: block; margin-bottom: 4px; }
+    .mode-desc { font-size: 13px; font-weight: 600; opacity: 0.94; line-height: 1.38; }
+
+    .options-bar {
+      display: flex; flex-wrap: wrap; gap: 12px; justify-content: center; align-items: center;
+      background: #f1f5f9; border-radius: 18px; padding: 12px 16px; border: 2px solid #e2e8f0;
+    }
+    .opt-group { display: flex; align-items: center; gap: 8px; font-size: 14px; font-weight: 800; }
+    select, input[type="text"], input[type="number"] {
+      font-family: inherit; font-size: 15px; font-weight: 700;
+      padding: 8px 12px; border-radius: 12px; border: 2px solid #cbd5e1;
+      background: #fff; color: var(--ink); outline: none;
+    }
+    select:focus, input:focus { border-color: #0284c7; }
+
+    .btn {
+      font-family: inherit; font-weight: 900; font-size: 15px;
+      padding: 10px 18px; border-radius: 14px; border: none; cursor: pointer;
+      transition: transform .12s ease, opacity .12s ease; color: #fff;
+      background: #0284c7; box-shadow: 0 4px 0 rgba(15,23,42,0.22);
+    }
+    .btn:hover { opacity: 0.95; }
+    .btn:active { transform: translateY(2px); box-shadow: 0 2px 0 rgba(15,23,42,0.22); }
+    .btn:disabled { opacity: 0.55; cursor: not-allowed; }
+    .btn-green { background: #16a34a; }
+    .btn-orange { background: #ea580c; }
+    .btn-purple { background: #7c3aed; }
+    .btn-red { background: #dc2626; }
+    .btn-gray { background: #475569; }
+    .btn-sm { padding: 7px 12px; font-size: 13px; border-radius: 10px; }
+
+    /* Top HUD */
+    .hud {
+      position: relative; z-index: 10; display: flex; align-items: center; justify-content: space-between;
+      gap: 10px; padding: 10px 16px; background: rgba(255,255,255,0.92);
+      border-bottom: 4px solid #7dd3fc; box-shadow: 0 4px 18px rgba(3,105,161,0.22);
+    }
+    .hud-group { display: flex; align-items: center; gap: 10px; }
+    .badge {
+      padding: 6px 14px; border-radius: 12px; font-weight: 900; font-size: 17px;
+      background: #e0f2fe; color: #0369a1;
+    }
+    .badge.timer { background: #fef3c7; color: #b45309; min-width: 82px; text-align: center; }
+    .badge.combo { background: #ffedd5; color: #c2410c; }
+    .target-board {
+      padding: 6px 24px; border-radius: 20px; background: linear-gradient(135deg, #fef08a, #fbbf24);
+      border: 4px solid #d97706; color: #7c2d12; font-weight: 900; font-size: clamp(24px, 3.2vw, 34px);
+      box-shadow: 0 4px 0 #b45309; display: flex; align-items: center; gap: 10px;
+    }
+    .target-sub { font-size: 14px; font-weight: 900; color: #92400e; }
+
+    /* Playfield */
+    .arena-wrap { position: relative; flex: 1; display: flex; overflow: hidden; }
+    .arena {
+      position: relative; flex: 1; overflow: hidden;
+      background: radial-gradient(circle at 50% 0%, rgba(255,255,255,0.28), transparent 60%);
+    }
+    .arena.split-left { border-right: 5px dashed rgba(255,255,255,0.92); }
+    .player-label {
+      position: absolute; top: 12px; left: 14px; z-index: 6;
+      padding: 7px 16px; border-radius: 999px; font-weight: 900; font-size: 16px; color: #fff;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.22);
+    }
+    .player-label.p1 { background: var(--p1); }
+    .player-label.p2 { background: var(--p2); left: auto; right: 14px; }
+    .selected-bar {
+      position: absolute; top: 12px; right: 14px; z-index: 6;
+      padding: 7px 14px; border-radius: 999px; font-weight: 900; font-size: 16px;
+      background: rgba(255,255,255,0.94); color: #0f172a;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.18);
+    }
+    .arena.split-right .selected-bar { right: auto; left: 14px; }
+
+    /* 大尺寸動態靶子（自動漂浮移動） */
+    .target {
+      position: absolute; width: clamp(92px, 10.5vw, 118px); height: clamp(92px, 10.5vw, 118px);
+      border-radius: 50%; display: flex; flex-direction: column; align-items: center; justify-content: center;
+      font-weight: 900; font-size: clamp(32px, 3.8vw, 44px); cursor: pointer; z-index: 4;
+      border: 5px solid #fff; box-shadow: 0 10px 22px rgba(3, 105, 161, 0.38);
+      transition: transform .12s ease, box-shadow .12s ease;
+      will-change: left, top;
+    }
+    .target .t-icon { font-size: clamp(22px, 2.5vw, 30px); line-height: 1; margin-bottom: -2px; }
+    .target.selected {
+      transform: scale(1.18);
+      box-shadow: 0 0 0 6px #facc15, 0 0 28px rgba(250, 204, 21, 0.95);
+      z-index: 6;
+    }
+    .target.aimed {
+      box-shadow: 0 0 0 6px #ffffff, 0 0 22px rgba(255,255,255,0.95);
+    }
+    .target.pop-good { animation: popGood .32s ease forwards; }
+    .target.pop-bad { animation: shakeBad .32s ease; }
+
+    .style-balloon { background: radial-gradient(circle at 30% 30%, #f9a8d4, #ec4899); color: #fff; }
+    .style-duck { background: radial-gradient(circle at 30% 30%, #fef08a, #f59e0b); color: #78350f; }
+    .style-ring { background: radial-gradient(circle at 30% 30%, #67e8f9, #06b6d4); color: #fff; }
+    .style-ball { background: radial-gradient(circle at 30% 30%, #86efac, #16a34a); color: #fff; }
+
+    @keyframes popGood {
+      0% { transform: scale(1); opacity: 1; }
+      50% { transform: scale(1.42); opacity: 0.92; }
+      100% { transform: scale(0.1); opacity: 0; }
+    }
+    @keyframes shakeBad {
+      0%, 100% { transform: translateX(0); }
+      25% { transform: translateX(-10px); }
+      75% { transform: translateX(10px); }
+    }
+
+    .gun-base {
+      position: absolute; bottom: 10px; left: 50%; transform: translateX(-50%);
+      z-index: 5; font-size: 56px; pointer-events: none;
+      filter: drop-shadow(0 6px 10px rgba(0,0,0,0.32));
+    }
+    .sand-floor {
+      position: absolute; bottom: 0; left: 0; right: 0; height: 32px; z-index: 3;
+      background: linear-gradient(180deg, var(--sand), var(--sand-dark));
+      border-top: 4px solid #fef3c7; pointer-events: none;
+    }
+    .water-jet {
+      position: absolute; height: 14px; border-radius: 999px; transform-origin: 0 50%;
+      background: linear-gradient(90deg, rgba(255,255,255,0.98), #38bdf8, #0284c7);
+      box-shadow: 0 0 16px #bae6fd; pointer-events: none; z-index: 8;
+      animation: fadeJet .25s ease forwards;
+    }
+    @keyframes fadeJet { from { opacity: 1; } to { opacity: 0; } }
+
+    .float-msg {
+      position: absolute; z-index: 12; font-weight: 900; font-size: 26px; pointer-events: none;
+      text-shadow: 0 2px 8px rgba(0,0,0,0.38); animation: floatUp .75s ease forwards;
+    }
+    @keyframes floatUp {
+      0% { transform: translate(-50%, 0) scale(0.9); opacity: 1; }
+      100% { transform: translate(-50%, -56px) scale(1.18); opacity: 0; }
+    }
+
+    /* Host / Teacher Room */
+    .host-grid {
+      display: grid; grid-template-columns: 1.5fr 0.85fr; gap: 16px; margin-top: 14px;
+    }
+    @media (max-width: 820px) { .host-grid { grid-template-columns: 1fr; } }
+    .panel {
+      background: #f8fafc; border: 2px solid #e2e8f0; border-radius: 18px; padding: 16px;
+    }
+    .room-code-box {
+      font-size: 46px; font-weight: 900; letter-spacing: 6px; color: #6d28d9;
+      background: #ede9fe; border: 3px dashed #8b5cf6; border-radius: 18px;
+      padding: 8px 18px; text-align: center; margin: 8px 0 12px;
+    }
+    .host-opts {
+      display: flex; flex-wrap: wrap; gap: 10px; align-items: center;
+      background: #ede9fe; padding: 10px 14px; border-radius: 14px; margin-bottom: 12px;
+      border: 2px solid #c4b5fd; font-weight: 800; font-size: 14px;
+    }
+    .host-shared-banner {
+      display: none; align-items: center; justify-content: space-between;
+      background: linear-gradient(135deg, #fef08a, #fbbf24); border: 3px solid #d97706;
+      border-radius: 16px; padding: 10px 18px; margin-bottom: 12px;
+      color: #7c2d12; font-weight: 900; font-size: 22px;
+    }
+    .host-progress-summary {
+      display: none; flex-wrap: wrap; gap: 12px; align-items: center;
+      background: #e0f2fe; border: 2px solid #7dd3fc; border-radius: 14px;
+      padding: 10px 14px; margin-top: 10px; font-weight: 900; color: #0369a1; font-size: 15px;
+    }
+    .qr-box {
+      display: flex; flex-direction: column; align-items: center; gap: 10px;
+      background: #fff; padding: 14px; border-radius: 16px; border: 2px solid #cbd5e1;
+    }
+    .qr-box img { width: 176px; height: 176px; border-radius: 10px; background: #fff; }
+    .player-chips { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 10px; min-height: 48px; }
+    .player-chip {
+      display: inline-flex; align-items: center; gap: 6px; padding: 8px 14px;
+      border-radius: 999px; background: #fff; border: 2px solid #c4b5fd;
+      font-weight: 800; font-size: 15px; box-shadow: 0 3px 8px rgba(109,40,217,0.12);
+    }
+
+    /* Leaderboard with Student Progress */
+    .lb-list { display: flex; flex-direction: column; gap: 10px; margin-top: 10px; }
+    .lb-row {
+      display: flex; flex-direction: column; gap: 6px; padding: 12px 14px;
+      border-radius: 16px; background: #fff; border: 2px solid #e2e8f0;
+      font-weight: 800;
+    }
+    .lb-main { display: flex; align-items: center; gap: 10px; font-size: 17px; }
+    .lb-rank { width: 34px; text-align: center; font-size: 20px; }
+    .lb-name { flex: 1; }
+    .lb-prog {
+      font-size: 13px; color: #334155; background: #f1f5f9;
+      padding: 4px 10px; border-radius: 999px; font-weight: 800;
+    }
+    .lb-prog .ok { color: #16a34a; }
+    .lb-prog .ng { color: #dc2626; }
+    .lb-score { color: #0284c7; font-size: 20px; font-weight: 900; min-width: 72px; text-align: right; }
+    .lb-wrong-preview {
+      font-size: 12px; color: #b91c1c; background: #fef2f2;
+      border: 1px solid #fecaca; border-radius: 10px; padding: 5px 10px;
+      line-height: 1.4;
+    }
+
+    /* Modal */
+    .modal-bg {
+      position: fixed; inset: 0; background: rgba(15,23,42,0.72); z-index: 50;
+      display: none; align-items: center; justify-content: center; padding: 16px;
+    }
+    .modal-bg.active { display: flex; }
+    .modal-card {
+      background: #fff; border-radius: 26px; padding: 26px; width: min(460px, 94vw);
+      text-align: center; box-shadow: 0 24px 60px rgba(0,0,0,0.4);
+    }
+    .avatar-grid { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin: 8px 0 14px; }
+    .avatar-btn {
+      font-size: 26px; width: 48px; height: 48px; border-radius: 14px;
+      border: 3px solid #cbd5e1; background: #f8fafc; cursor: pointer;
+    }
+    .avatar-btn.active { border-color: #10b981; background: #d1fae5; transform: scale(1.08); }
+  </style>
+</head>
+<body>
+  <div class="sun"></div>
+  <div class="cloud c1"></div>
+  <div class="cloud c2"></div>
+  <div class="cloud c3"></div>
+  <div class="wave-bar"></div>
+
+  <!-- 1. 首頁大廳 -->
+  <section id="screen-home" class="screen active">
+    <div class="lobby-wrap">
+      <h1 class="title">💦 水槍乘法射擊大亂鬥</h1>
+      <p class="subtitle">看目標積數，依序射擊兩個相乘等於答案的數字！支援大螢幕雙人觸控與全班 iPad 連線</p>
+      <div class="center-row">
+        <div id="sync-status" class="status-pill local">📡 目前為本機/跨分頁模式（填入 Firebase 設定即可全班跨裝置連線）</div>
+      </div>
+
+      <div class="mode-grid">
+        <button id="btn-mode-solo" class="mode-card m-solo">
+          <span class="mode-icon">🎯</span>
+          <span class="mode-name">單人挑戰</span>
+          <span class="mode-desc">個人練習與連擊計分<br>可選 60秒 / 90秒 / 無限</span>
+        </button>
+        <button id="btn-mode-duo" class="mode-card m-duo">
+          <span class="mode-icon">⚔️</span>
+          <span class="mode-name">大螢幕雙人對決</span>
+          <span class="mode-desc">左右分屏多點觸控<br>支援鍵盤 A/D/W 與方向鍵</span>
+        </button>
+        <button id="btn-mode-host" class="mode-card m-host">
+          <span class="mode-icon">👩‍🏫</span>
+          <span class="mode-name">老師開房</span>
+          <span class="mode-desc">即時進度追蹤・錯題記錄<br>QR Code 與 CSV 報表下載</span>
+        </button>
+        <button id="btn-mode-join" class="mode-card m-join">
+          <span class="mode-icon">🙋</span>
+          <span class="mode-name">學生加入</span>
+          <span class="mode-desc">輸入房號或掃描 QR Code<br>加入全班即時比賽</span>
+        </button>
+      </div>
+
+      <div class="options-bar">
+        <div class="opt-group">
+          <label for="opt-range">乘法範圍：</label>
+          <select id="opt-range">
+            <option value="2-5">2 ~ 5（基礎）</option>
+            <option value="6-9">6 ~ 9（進階）</option>
+            <option value="all" selected>2 ~ 9（全部）</option>
+          </select>
+        </div>
+        <div class="opt-group">
+          <label for="opt-time">時間：</label>
+          <select id="opt-time">
+            <option value="60" selected>60 秒</option>
+            <option value="90">90 秒</option>
+            <option value="0">無限練習</option>
+          </select>
+        </div>
+        <div class="opt-group">
+          <label for="opt-duo-mode">雙人題目：</label>
+          <select id="opt-duo-mode">
+            <option value="shared" selected>共同目標搶答</option>
+            <option value="independent">各自獨立出題</option>
+          </select>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 2. 遊戲主畫面 -->
+  <section id="screen-game" class="screen">
+    <header class="hud">
+      <div class="hud-group">
+        <button id="btn-game-exit" class="btn btn-gray btn-sm">← 回首頁</button>
+        <div id="hud-score-left" class="badge">分數：0</div>
+      </div>
+      <div class="target-board">
+        <span class="target-sub" id="hud-target-label">目標積數</span>
+        <span id="hud-target-val">24</span>
+      </div>
+      <div class="hud-group">
+        <div id="hud-score-right" class="badge" style="display:none; background:#ffe4e6; color:#be123c;">右：0</div>
+        <div id="hud-combo" class="badge combo">🔥 0</div>
+        <div id="hud-timer" class="badge timer">60s</div>
+      </div>
+    </header>
+    <div id="arena-wrap" class="arena-wrap"></div>
+  </section>
+
+  <!-- 3. 老師開房大廳 -->
+  <section id="screen-host" class="screen">
+    <div class="lobby-wrap">
+      <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
+        <h2 style="margin:0; font-size:28px; color:#6d28d9;">👩‍🏫 老師開房大廳</h2>
+        <button id="btn-host-back" class="btn btn-gray btn-sm">← 回首頁</button>
+      </div>
+
+      <div class="host-grid">
+        <div class="panel">
+          <div style="font-weight:800; color:#475569;">房間代碼（請學生輸入或掃碼）</div>
+          <div id="host-room-code" class="room-code-box">----</div>
+
+          <div class="host-opts">
+            <label for="host-quiz-mode">🎯 出題模式：</label>
+            <select id="host-quiz-mode">
+              <option value="independent" selected>各別獨立出題（追蹤個人進度）</option>
+              <option value="shared">全班同題目搶答（同步換題）</option>
+            </select>
+            <label for="host-range">範圍：</label>
+            <select id="host-range">
+              <option value="2-5">2~5</option>
+              <option value="6-9">6~9</option>
+              <option value="all" selected>2~9</option>
+            </select>
+          </div>
+
+          <div style="display:flex; flex-wrap:wrap; gap:8px; margin-bottom:14px;">
+            <button id="btn-host-start" class="btn btn-green">🚀 開始全班比賽</button>
+            <button id="btn-host-stop" class="btn btn-red" style="display:none;">⏹ 結束比賽</button>
+            <button id="btn-host-bots" class="btn btn-purple">🤖 加入 3 位模擬學生</button>
+            <button id="btn-host-copy" class="btn">📋 複製連結</button>
+            <button id="btn-host-csv" class="btn btn-orange" style="display:none;">📥 下載答題記錄與錯題 (CSV)</button>
+          </div>
+
+          <div id="host-shared-banner" class="host-shared-banner">
+            <span>🔥 當前全班搶答目標：<strong id="host-shared-val" style="font-size:32px;">--</strong></span>
+            <button id="btn-host-next-q" class="btn btn-sm btn-orange">下一題 ↻</button>
+          </div>
+
+          <div style="font-weight:800;">已加入學生（<span id="host-player-count">0</span> 人）：</div>
+          <div id="host-player-list" class="player-chips"></div>
+
+          <div id="host-progress-summary" class="host-progress-summary">
+            <span>📊 全班完成總題數：<strong id="sum-total">0</strong> 題</span>
+            <span>✅ 答對：<strong id="sum-correct" style="color:#16a34a;">0</strong></span>
+            <span>❌ 答錯：<strong id="sum-wrong" style="color:#dc2626;">0</strong></span>
+            <span>🎯 平均正確率：<strong id="sum-acc">0%</strong></span>
+          </div>
+
+          <div id="host-lb-wrap" style="display:none; margin-top:14px;">
+            <div style="font-weight:900; font-size:18px; color:#0369a1;" id="host-lb-title">🏆 即時排行榜與學生進度</div>
+            <div id="host-lb-list" class="lb-list"></div>
+          </div>
+        </div>
+
+        <div class="panel">
+          <div class="qr-box">
+            <div style="font-weight:800; color:#0f172a;">iPad / 手機掃碼直接加入</div>
+            <img id="host-qr-img" alt="QR Code" src="" />
+            <button id="btn-host-qr-zoom" class="btn btn-sm">🔍 放大 QR Code</button>
+            <div id="host-join-url" style="font-size:12px; color:#64748b; word-break:break-all; text-align:center;"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 4. 學生加入畫面 -->
+  <section id="screen-join" class="screen">
+    <div class="lobby-wrap" style="max-width:480px; text-align:center;">
+      <div style="display:flex; justify-content:space-between; align-items:center;">
+        <h2 style="margin:0; font-size:26px; color:#059669;">🙋 學生加入房間</h2>
+        <button id="btn-join-back" class="btn btn-gray btn-sm">← 回首頁</button>
+      </div>
+      <div id="qr-autofill-tip" style="display:none; margin-top:10px; padding:8px; border-radius:12px; background:#dcfce7; color:#166534; font-weight:800; font-size:14px;">
+        ✅ 已從 QR Code 自動帶入房號！
+      </div>
+      <div style="margin-top:16px; text-align:left;">
+        <label style="font-weight:800; display:block; margin-bottom:6px;">4 位數房間代碼</label>
+        <input id="join-room-input" type="text" maxlength="6" placeholder="例如：1234" style="width:100%; font-size:22px; text-align:center; letter-spacing:4px;" />
+      </div>
+      <div style="margin-top:14px; text-align:left;">
+        <label style="font-weight:800; display:block; margin-bottom:6px;">你的名字 / 座號</label>
+        <input id="join-name-input" type="text" maxlength="12" placeholder="例如：3號小明" style="width:100%; font-size:18px;" />
+      </div>
+      <div style="margin-top:14px;">
+        <div style="font-weight:800; text-align:left;">選擇你的頭像：</div>
+        <div id="join-avatars" class="avatar-grid"></div>
+      </div>
+      <button id="btn-join-submit" class="btn btn-green" style="width:100%; font-size:18px; padding:14px;">加入比賽！</button>
+      <div id="join-waiting" style="display:none; margin-top:16px; padding:14px; border-radius:16px; background:#e0f2fe; color:#0369a1; font-weight:800;">
+        ⏳ 已成功加入房間 <span id="join-wait-room"></span>！<br>請等待老師按下「開始全班比賽」…
+      </div>
+    </div>
+  </section>
+
+  <!-- 放大 QR Code 燈箱 -->
+  <div id="modal-qr" class="modal-bg">
+    <div class="modal-card">
+      <h2 style="margin:0 0 8px; color:#6d28d9;">掃描加入房號 <span id="modal-qr-code"></span></h2>
+      <img id="modal-qr-img" src="" alt="QR Code" style="width:min(340px,80vw); height:min(340px,80vw); border-radius:14px; border:4px solid #e2e8f0;" />
+      <div style="margin-top:14px;">
+        <button id="btn-close-qr" class="btn btn-gray">關閉</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 結算視窗 -->
+  <div id="modal-result" class="modal-bg">
+    <div class="modal-card">
+      <div style="font-size:48px;">🏆</div>
+      <h2 id="res-title" style="margin:6px 0 8px; color:#0369a1;">比賽結束！</h2>
+      <p id="res-body" style="font-size:18px; font-weight:800; color:#334155; white-space:pre-line;"></p>
+      <div style="display:flex; gap:10px; justify-content:center; margin-top:16px;">
+        <button id="btn-res-home" class="btn btn-gray">回首頁</button>
+        <button id="btn-res-again" class="btn btn-green">再玩一次</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Firebase 相容版 SDK（免 module 衝突） -->
+  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-database-compat.js"></script>
+
+  <script>
+    (function () {
+      "use strict";
+
+      // ============================================================
+      // 【重要】請將下方 firebaseConfig 替換成您自己的 Firebase 設定
+      // 保留預設文字時，會自動切換為「本機 / 跨分頁同步模式」
+      // ============================================================
+      const firebaseConfig = {
+        apiKey: "AIzaSyDIJO536w_O_bMXvaKtVQub0y28YJ0Wf_A",
+        authDomain: "water-gun-math.firebaseapp.com",
+        databaseURL: "https://water-gun-math-default-rtdb.asia-southeast1.firebasedatabase.app",
+        projectId: "water-gun-math",
+        storageBucket: "water-gun-math.firebasestorage.app",
+        messagingSenderId: "216776519276",
+        appId: "1:216776519276:web:5b027ed98250c8b231b249"
+      };
+
+      // === 初始化 Firebase 與跨分頁備援 ===
+      let db = null;
+      let isFirebaseReady = false;
+      const bc = (typeof BroadcastChannel !== "undefined") ? new BroadcastChannel("water_gun_math_sync_v4") : null;
+
+      try {
+        const configured = firebaseConfig.apiKey && !firebaseConfig.apiKey.includes("PASTE_YOUR");
+        if (configured && typeof firebase !== "undefined") {
+          if (!firebase.apps.length) firebase.initializeApp(firebaseConfig);
+          db = firebase.database();
+          isFirebaseReady = true;
+        }
+      } catch (err) {
+        console.warn("Firebase 初始化失敗，切換為本機備援：", err);
+        db = null;
+        isFirebaseReady = false;
+      }
+
+      // === 音效系統 ===
+      let audioCtx = null;
+      function playSound(type) {
+        try {
+          if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+          if (audioCtx.state === "suspended") audioCtx.resume();
+          const now = audioCtx.currentTime;
+          const osc = audioCtx.createOscillator();
+          const gain = audioCtx.createGain();
+          osc.connect(gain);
+          gain.connect(audioCtx.destination);
+          if (type === "shoot") {
+            osc.type = "triangle";
+            osc.frequency.setValueAtTime(540, now);
+            osc.frequency.exponentialRampToValueAtTime(140, now + 0.08);
+            gain.gain.setValueAtTime(0.14, now);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + 0.09);
+            osc.start(now); osc.stop(now + 0.09);
+          } else if (type === "good") {
+            osc.type = "sine";
+            osc.frequency.setValueAtTime(523, now);
+            osc.frequency.setValueAtTime(659, now + 0.07);
+            osc.frequency.setValueAtTime(784, now + 0.14);
+            gain.gain.setValueAtTime(0.16, now);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + 0.3);
+            osc.start(now); osc.stop(now + 0.3);
+          } else {
+            osc.type = "sawtooth";
+            osc.frequency.setValueAtTime(200, now);
+            osc.frequency.linearRampToValueAtTime(130, now + 0.16);
+            gain.gain.setValueAtTime(0.12, now);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + 0.18);
+            osc.start(now); osc.stop(now + 0.18);
+          }
+        } catch (e) {}
+      }
+
+      // === 遊戲狀態 ===
+      const TARGET_STYLES = [
+        { cls: "style-balloon", icon: "🎈" },
+        { cls: "style-duck", icon: "🦆" },
+        { cls: "style-ring", icon: "🛟" },
+        { cls: "style-ball", icon: "🏖️" }
+      ];
+      const AVATARS = ["🦆", "🐬", "🐙", "🦀", "🐢", "🦈", "🐳", "🦩", "🌟", "🚀"];
+
+      let state = {
+        mode: "home",
+        range: "all",
+        duration: 60,
+        timeLeft: 60,
+        duoMode: "shared",
+        classQuizMode: "independent",
+        sharedQuestion: null,
+        sharedQuestionId: 0,
+        timerId: null,
+        botTimerId: null,
+        roomCode: "",
+        studentId: "stu_" + Math.random().toString(36).slice(2, 9),
+        studentName: "",
+        studentAvatar: "🦆",
+        studentCorrect: 0,
+        studentWrong: 0,
+        studentWrongRecords: [],
+        hostPlayers: {},
+        unsubHost: null,
+        unsubStudent: null,
+        sides: []
+      };
+
+      const $ = (id) => document.getElementById(id);
+
+      function showScreen(id) {
+        document.querySelectorAll(".screen").forEach((s) => s.classList.remove("active"));
+        $(id).classList.add("active");
+      }
+
+      function updateSyncBadge() {
+        const el = $("sync-status");
+        if (isFirebaseReady) {
+          el.className = "status-pill online";
+          el.textContent = "🟢 Firebase 雲端即時連線已啟用（全班 iPad / 手機跨裝置同步）";
+        } else {
+          el.className = "status-pill local";
+          el.textContent = "📡 目前為本機/跨分頁模式（填入 Firebase 設定即可全班跨裝置連線）";
+        }
+      }
+
+      function getRangeBounds(range) {
+        if (range === "2-5") return [2, 5];
+        if (range === "6-9") return [6, 9];
+        return [2, 9];
+      }
+
+      function randInt(min, max) {
+        return Math.floor(Math.random() * (max - min + 1)) + min;
+      }
+
+      function makeQuestion(range) {
+        const [min, max] = getRangeBounds(range);
+        const a = randInt(min, max);
+        const b = randInt(min, max);
+        const product = a * b;
+        const pool = [a, b];
+        while (pool.length < 8) {
+          const cand = randInt(min, max);
+          const count = pool.filter((x) => x === cand).length;
+          if (count < 2) pool.push(cand);
+        }
+        for (let i = pool.length - 1; i > 0; i--) {
+          const j = Math.floor(Math.random() * (i + 1));
+          [pool[i], pool[j]] = [pool[j], pool[i]];
+        }
+        return { a, b, product, pool, qid: Date.now() + Math.floor(Math.random() * 1000) };
+      }
+
+      // === 本機跨分頁廣播 ===
+      function localBroadcast(payload) {
+        if (bc) bc.postMessage(payload);
+        try {
+          localStorage.setItem("wgm_v4_event", JSON.stringify({ ...payload, ts: Date.now() }));
+        } catch (e) {}
+      }
+
+      function handleLocalEvent(msg) {
+        if (!msg || !msg.type) return;
+        if (msg.roomCode && state.roomCode && msg.roomCode !== state.roomCode) return;
+
+        if (msg.type === "player_join" && state.mode === "host") {
+          state.hostPlayers[msg.player.id] = msg.player;
+          renderHostPlayers();
+        } else if (msg.type === "player_progress" && state.mode === "host") {
+          if (state.hostPlayers[msg.id]) {
+            state.hostPlayers[msg.id].score = msg.score;
+            state.hostPlayers[msg.id].combo = msg.combo;
+            state.hostPlayers[msg.id].correctCount = msg.correctCount;
+            state.hostPlayers[msg.id].wrongCount = msg.wrongCount;
+            state.hostPlayers[msg.id].wrongRecords = msg.wrongRecords || [];
+            renderHostLeaderboard();
+          }
+        } else if (msg.type === "room_start" && state.mode === "student_wait") {
+          state.range = msg.settings.range;
+          state.duration = msg.settings.duration;
+          state.classQuizMode = msg.settings.quizMode || "independent";
+          state.sharedQuestion = msg.currentQuestion || null;
+          state.sharedQuestionId = msg.currentQuestion ? msg.currentQuestion.qid : 0;
+          startGame("student");
+        } else if (msg.type === "shared_question" && state.mode === "student" && state.classQuizMode === "shared") {
+          applySharedQuestion(msg.question);
+        } else if (msg.type === "room_end" && (state.mode === "student" || state.mode === "student_wait")) {
+          finishGame("老師已結束本次全班比賽！");
+        }
+      }
+
+      if (bc) bc.onmessage = (e) => handleLocalEvent(e.data);
+      window.addEventListener("storage", (e) => {
+        if (e.key === "wgm_v4_event" && e.newValue) {
+          try { handleLocalEvent(JSON.parse(e.newValue)); } catch (err) {}
+        }
+      });
+
+      function applySharedQuestion(q) {
+        if (!q || !state.sides.length) return;
+        if (q.qid && q.qid === state.sharedQuestionId) return;
+        state.sharedQuestion = q;
+        state.sharedQuestionId = q.qid || Date.now();
+        state.sides[0].question = q;
+        renderTargets(state.sides[0]);
+      }
+
+      // === 動態漂浮移動控制 ===
+      let moveRafId = null;
+
+      function startTargetMoving() {
+        if (moveRafId) cancelAnimationFrame(moveRafId);
+
+        function tick() {
+          if (!$("screen-game").classList.contains("active")) {
+            moveRafId = null;
+            return;
+          }
+          state.sides.forEach((side) => {
+            if (!side.movers) return;
+            side.movers.forEach((m) => {
+              // 已經被選中或答對爆開的靶子暫停移動，方便點擊與觀看動畫
+              if (m.el.classList.contains("selected") || m.el.classList.contains("pop-good")) return;
+
+              m.x += m.vx;
+              m.y += m.vy;
+
+              // 邊界反彈（預留上方標籤與下方沙灘空間）
+              if (m.x <= 4 || m.x >= 78) m.vx *= -1;
+              if (m.y <= 14 || m.y >= 68) m.vy *= -1;
+
+              m.el.style.left = `${m.x}%`;
+              m.el.style.top = `${m.y}%`;
+            });
+          });
+          moveRafId = requestAnimationFrame(tick);
+        }
+        moveRafId = requestAnimationFrame(tick);
+      }
+
+      // === 遊戲核心 ===
+      function stopTimers() {
+        if (state.timerId) { clearInterval(state.timerId); state.timerId = null; }
+        if (state.botTimerId) { clearInterval(state.botTimerId); state.botTimerId = null; }
+        if (moveRafId) { cancelAnimationFrame(moveRafId); moveRafId = null; }
+      }
+
+      function createSide(sideIndex, label, isDuo, fixedQuestion) {
+        const arena = document.createElement("div");
+        arena.className = "arena" + (isDuo ? (sideIndex === 0 ? " split-left" : " split-right") : "");
+        arena.innerHTML = `
+          <div class="player-label ${sideIndex === 0 ? "p1" : "p2"}">${label}</div>
+          <div class="selected-bar" id="sel-bar-${sideIndex}">已選：__ × __</div>
+          <div class="gun-base" id="gun-${sideIndex}">🔫</div>
+          <div class="sand-floor"></div>
+        `;
+        $("arena-wrap").appendChild(arena);
+
+        const q = fixedQuestion || makeQuestion(state.range);
+        const sideObj = {
+          index: sideIndex,
+          el: arena,
+          score: 0,
+          combo: 0,
+          question: q,
+          selectedIndices: [],
+          aimIndex: 0,
+          targetEls: [],
+          movers: []
+        };
+        renderTargets(sideObj);
+        return sideObj;
+      }
+
+      function renderTargets(side) {
+        side.targetEls.forEach((el) => el.remove());
+        side.targetEls = [];
+        side.movers = [];
+        side.selectedIndices = [];
+        side.aimIndex = 0;
+        updateSelectedBar(side);
+
+        const cols = 4;
+        side.question.pool.forEach((val, idx) => {
+          const st = TARGET_STYLES[idx % TARGET_STYLES.length];
+          const el = document.createElement("button");
+          el.type = "button";
+          el.className = `target ${st.cls}`;
+          el.innerHTML = `<span class="t-icon">${st.icon}</span><span>${val}</span>`;
+
+          const col = idx % cols;
+          const row = Math.floor(idx / cols);
+          const leftPct = 8 + col * 22.5 + (row === 1 ? 2.5 : 0);
+          const topPct = 18 + row * 30;
+          el.style.left = `${leftPct}%`;
+          el.style.top = `${topPct}%`;
+
+          const trigger = (ev) => {
+            ev.preventDefault();
+            ev.stopPropagation();
+            shootTarget(side, idx);
+          };
+          el.addEventListener("pointerdown", trigger);
+
+          side.el.appendChild(el);
+          side.targetEls.push(el);
+
+          // 賦予每個數字隨機移動方向與速度
+          side.movers.push({
+            el,
+            x: leftPct,
+            y: topPct,
+            vx: (Math.random() > 0.5 ? 1 : -1) * (0.06 + Math.random() * 0.08),
+            vy: (Math.random() > 0.5 ? 1 : -1) * (0.05 + Math.random() * 0.07)
+          });
+        });
+
+        updateTargetHeader();
+        startTargetMoving();
+      }
+
+      function updateSelectedBar(side) {
+        const bar = $(`sel-bar-${side.index}`);
+        if (!bar) return;
+        const v1 = side.selectedIndices[0] !== undefined ? side.question.pool[side.selectedIndices[0]] : "__";
+        const v2 = side.selectedIndices[1] !== undefined ? side.question.pool[side.selectedIndices[1]] : "__";
+        const extra = (state.mode === "duo" && state.duoMode === "independent") ? `｜目標 ${side.question.product}` : "";
+        bar.textContent = `已選：${v1} × ${v2}${extra}`;
+      }
+
+      function updateTargetHeader() {
+        if (!state.sides.length) return;
+        if (state.mode === "duo" && state.duoMode === "independent") {
+          $("hud-target-label").textContent = "左 / 右目標";
+          $("hud-target-val").textContent = `${state.sides[0].question.product} / ${state.sides[1].question.product}`;
+        } else {
+          $("hud-target-label").textContent = (state.mode === "student" && state.classQuizMode === "shared") ? "全班搶答" : "目標積數";
+          $("hud-target-val").textContent = state.sides[0].question.product;
+        }
+      }
+
+      function updateHudScores() {
+        if (state.mode === "duo") {
+          $("hud-score-left").textContent = `左：${state.sides[0].score}`;
+          $("hud-score-right").style.display = "inline-block";
+          $("hud-score-right").textContent = `右：${state.sides[1].score}`;
+          $("hud-combo").style.display = "none";
+        } else {
+          $("hud-score-left").textContent = `分數：${state.sides[0].score}`;
+          $("hud-score-right").style.display = "none";
+          $("hud-combo").style.display = "inline-block";
+          $("hud-combo").textContent = `🔥 ${state.sides[0].combo}`;
+        }
+      }
+
+      function fireWaterJet(side, targetEl) {
+        const gun = $(`gun-${side.index}`);
+        if (!gun || !targetEl) return;
+        const aRect = side.el.getBoundingClientRect();
+        const gRect = gun.getBoundingClientRect();
+        const tRect = targetEl.getBoundingClientRect();
+
+        const x1 = gRect.left + gRect.width / 2 - aRect.left;
+        const y1 = gRect.top + gRect.height / 2 - aRect.top;
+        const x2 = tRect.left + tRect.width / 2 - aRect.left;
+        const y2 = tRect.top + tRect.height / 2 - aRect.top;
+
+        const dx = x2 - x1, dy = y2 - y1;
+        const len = Math.hypot(dx, dy);
+        const angle = Math.atan2(dy, dx) * 180 / Math.PI;
+
+        const jet = document.createElement("div");
+        jet.className = "water-jet";
+        jet.style.width = `${len}px`;
+        jet.style.left = `${x1}px`;
+        jet.style.top = `${y1}px`;
+        jet.style.transform = `rotate(${angle}deg)`;
+        side.el.appendChild(jet);
+        setTimeout(() => jet.remove(), 260);
+      }
+
+      function showFloatMsg(side, text, color) {
+        const msg = document.createElement("div");
+        msg.className = "float-msg";
+        msg.textContent = text;
+        msg.style.color = color;
+        msg.style.left = "50%";
+        msg.style.top = "44%";
+        side.el.appendChild(msg);
+        setTimeout(() => msg.remove(), 760);
+      }
+
+      function shootTarget(side, idx) {
+        const el = side.targetEls[idx];
+        if (!el) return;
+        playSound("shoot");
+        fireWaterJet(side, el);
+
+        const existingPos = side.selectedIndices.indexOf(idx);
+        if (existingPos !== -1) {
+          side.selectedIndices.splice(existingPos, 1);
+          el.classList.remove("selected");
+          updateSelectedBar(side);
+          return;
+        }
+
+        side.selectedIndices.push(idx);
+        el.classList.add("selected");
+        updateSelectedBar(side);
+
+        if (side.selectedIndices.length === 2) {
+          const [i1, i2] = side.selectedIndices;
+          const v1 = side.question.pool[i1];
+          const v2 = side.question.pool[i2];
+          if (v1 * v2 === side.question.product) {
+            playSound("good");
+            side.combo += 1;
+            const bonus = Math.min(side.combo, 5) * 2;
+            side.score += 10 + bonus;
+            side.targetEls[i1].classList.add("pop-good");
+            side.targetEls[i2].classList.add("pop-good");
+            showFloatMsg(side, `✅ ${v1}×${v2}=${side.question.product} (+${10 + bonus})`, "#16a34a");
+            updateHudScores();
+
+            if (state.mode === "student" && state.roomCode) {
+              state.studentCorrect += 1;
+              pushStudentProgress(side.score, side.combo);
+              if (state.classQuizMode === "shared") {
+                const nextQ = makeQuestion(state.range);
+                pushSharedQuestion(nextQ);
+                setTimeout(() => applySharedQuestion(nextQ), 340);
+                return;
+              }
+            }
+
+            setTimeout(() => {
+              if (state.mode === "duo" && state.duoMode === "shared") {
+                const nextQ = makeQuestion(state.range);
+                state.sides.forEach((s) => { s.question = nextQ; renderTargets(s); });
+              } else {
+                side.question = makeQuestion(state.range);
+                renderTargets(side);
+              }
+            }, 340);
+          } else {
+            playSound("bad");
+            side.combo = 0;
+            side.targetEls[i1].classList.add("pop-bad");
+            side.targetEls[i2].classList.add("pop-bad");
+            showFloatMsg(side, `❌ ${v1}×${v2}=${v1 * v2}`, "#dc2626");
+            updateHudScores();
+
+            if (state.mode === "student" && state.roomCode) {
+              state.studentWrong += 1;
+              const rec = `目標${side.question.product}(誤選${v1}×${v2}=${v1 * v2})`;
+              state.studentWrongRecords.push(rec);
+              pushStudentProgress(side.score, side.combo);
+            }
+
+            setTimeout(() => {
+              side.targetEls[i1].classList.remove("selected", "pop-bad");
+              side.targetEls[i2].classList.remove("selected", "pop-bad");
+              side.selectedIndices = [];
+              updateSelectedBar(side);
+            }, 360);
+          }
+        }
+      }
+
+      function startGame(mode) {
+        stopTimers();
+        state.mode = mode;
+        if (mode !== "student") {
+          state.range = $("opt-range").value;
+          state.duration = parseInt($("opt-time").value, 10);
+          state.duoMode = $("opt-duo-mode").value;
+        } else {
+          state.studentCorrect = 0;
+          state.studentWrong = 0;
+          state.studentWrongRecords = [];
+        }
+        state.timeLeft = state.duration;
+        $("arena-wrap").innerHTML = "";
+        state.sides = [];
+
+        if (mode === "duo") {
+          const s1 = createSide(0, "左玩家 (A/D/W)", true);
+          const s2 = createSide(1, "右玩家 (←/→/↑)", true);
+          if (state.duoMode === "shared") {
+            s2.question = s1.question;
+            renderTargets(s2);
+          }
+          state.sides = [s1, s2];
+        } else {
+          const label = mode === "student" ? `${state.studentAvatar} ${state.studentName}` : "🎯 單人挑戰";
+          const fixedQ = (mode === "student" && state.classQuizMode === "shared" && state.sharedQuestion) ? state.sharedQuestion : null;
+          state.sides = [createSide(0, label, false, fixedQ)];
+        }
+
+        updateHudScores();
+        updateTargetHeader();
+        $("hud-timer").textContent = state.duration > 0 ? `${state.timeLeft}s` : "無限";
+        showScreen("screen-game");
+        startTargetMoving();
+
+        if (state.duration > 0) {
+          state.timerId = setInterval(() => {
+            state.timeLeft -= 1;
+            $("hud-timer").textContent = `${state.timeLeft}s`;
+            if (state.timeLeft <= 0) finishGame();
+          }, 1000);
+        }
+      }
+
+      function finishGame(customTitle) {
+        stopTimers();
+        let body = "";
+        $("res-title").textContent = customTitle || "比賽結束！";
+        if (state.mode === "duo" && state.sides.length === 2) {
+          const s0 = state.sides[0].score, s1 = state.sides[1].score;
+          const win = s0 === s1 ? "🤝 雙方平手！" : (s0 > s1 ? "🎉 左玩家獲勝！" : "🎉 右玩家獲勝！");
+          body = `${win}\n左玩家：${s0} 分 ｜ 右玩家：${s1} 分`;
+        } else if (state.mode === "student" && state.sides.length) {
+          body = `最終得分：${state.sides[0].score} 分\n答對 ${state.studentCorrect} 題 ｜ 答錯 ${state.studentWrong} 題`;
+        } else if (state.sides.length) {
+          body = `最終得分：${state.sides[0].score} 分\n表現超棒！`;
+        } else {
+          body = "已結束本次競賽。";
+        }
+        $("res-body").textContent = body;
+        $("modal-result").classList.add("active");
+      }
+
+      // 鍵盤支援（雙人）
+      function highlightAim(side) {
+        side.targetEls.forEach((el, i) => el.classList.toggle("aimed", i === side.aimIndex));
+      }
+      window.addEventListener("keydown", (e) => {
+        if (!$("screen-game").classList.contains("active")) return;
+        const s0 = state.sides[0], s1 = state.sides[1];
+        if (!s0) return;
+        if (e.key === "a" || e.key === "A") { s0.aimIndex = (s0.aimIndex + 7) % 8; highlightAim(s0); }
+        else if (e.key === "d" || e.key === "D") { s0.aimIndex = (s0.aimIndex + 1) % 8; highlightAim(s0); }
+        else if (e.key === "w" || e.key === "W") { shootTarget(s0, s0.aimIndex); }
+        if (s1) {
+          if (e.key === "ArrowLeft") { s1.aimIndex = (s1.aimIndex + 7) % 8; highlightAim(s1); }
+          else if (e.key === "ArrowRight") { s1.aimIndex = (s1.aimIndex + 1) % 8; highlightAim(s1); }
+          else if (e.key === "ArrowUp") { shootTarget(s1, s1.aimIndex); }
+        }
+      });
+
+      // === 老師開房 ===
+      function getJoinUrl(roomCode) {
+        const base = window.location.href.split("?")[0].split("#")[0];
+        return `${base}?room=${roomCode}`;
+      }
+
+      function renderHostPlayers() {
+        const list = Object.values(state.hostPlayers);
+        $("host-player-count").textContent = list.length;
+        const wrap = $("host-player-list");
+        wrap.innerHTML = list.length
+          ? list.map((p) => `<div class="player-chip">${p.avatar || "🦆"} ${p.name}</div>`).join("")
+          : `<span style="color:#64748b; font-size:14px;">尚未有學生加入，請掃描右側 QR Code 或點「加入 3 位模擬學生」測試。</span>`;
+      }
+
+      function renderHostLeaderboard() {
+        const list = Object.values(state.hostPlayers).sort((a, b) => (b.score || 0) - (a.score || 0));
+        $("host-lb-wrap").style.display = "block";
+        $("host-progress-summary").style.display = "flex";
+
+        let sumCorrect = 0, sumWrong = 0;
+        list.forEach((p) => {
+          sumCorrect += (p.correctCount || 0);
+          sumWrong += (p.wrongCount || 0);
+        });
+        const sumTotal = sumCorrect + sumWrong;
+        const sumAcc = sumTotal ? Math.round((sumCorrect / sumTotal) * 100) : 0;
+        $("sum-total").textContent = sumTotal;
+        $("sum-correct").textContent = sumCorrect;
+        $("sum-wrong").textContent = sumWrong;
+        $("sum-acc").textContent = sumAcc + "%";
+
+        const medals = ["🥇", "🥈", "🥉"];
+        $("host-lb-list").innerHTML = list.map((p, idx) => {
+          const ok = p.correctCount || 0;
+          const ng = p.wrongCount || 0;
+          const total = ok + ng;
+          const wrongs = Array.isArray(p.wrongRecords) ? p.wrongRecords : [];
+          const wrongHtml = wrongs.length
+            ? `<div class="lb-wrong-preview"><strong>答錯記錄（${wrongs.length}）：</strong>${wrongs.join("、")}</div>`
+            : "";
+          return `
+            <div class="lb-row">
+              <div class="lb-main">
+                <div class="lb-rank">${medals[idx] || (idx + 1)}</div>
+                <div class="lb-name">${p.avatar || "🦆"} ${p.name}</div>
+                <div class="lb-prog">完成 ${total} 題（<span class="ok">對${ok}</span> / <span class="ng">錯${ng}</span>）</div>
+                <div class="lb-score">${p.score || 0} 分</div>
+              </div>
+              ${wrongHtml}
+            </div>
+          `;
+        }).join("");
+      }
+
+      function openHostRoom() {
+        stopTimers();
+        state.mode = "host";
+        state.range = $("opt-range").value;
+        state.duration = parseInt($("opt-time").value, 10) || 60;
+        $("host-range").value = state.range;
+        state.roomCode = String(randInt(1000, 9999));
+        state.hostPlayers = {};
+        $("host-room-code").textContent = state.roomCode;
+        $("host-lb-wrap").style.display = "none";
+        $("host-progress-summary").style.display = "none";
+        $("host-shared-banner").style.display = "none";
+        $("btn-host-start").style.display = "inline-block";
+        $("btn-host-start").textContent = "🚀 開始全班比賽";
+        $("btn-host-stop").style.display = "none";
+        $("btn-host-csv").style.display = "none";
+
+        const joinUrl = getJoinUrl(state.roomCode);
+        const qrSrc = `https://api.qrserver.com/v1/create-qr-code/?size=360x360&data=${encodeURIComponent(joinUrl)}`;
+        $("host-qr-img").src = qrSrc;
+        $("modal-qr-img").src = qrSrc;
+        $("modal-qr-code").textContent = state.roomCode;
+        $("host-join-url").textContent = joinUrl;
+
+        renderHostPlayers();
+        showScreen("screen-host");
+
+        if (isFirebaseReady && db) {
+          const roomRef = db.ref(`rooms/${state.roomCode}`);
+          roomRef.set({
+            status: "waiting",
+            settings: {
+              range: state.range,
+              duration: state.duration,
+              quizMode: $("host-quiz-mode").value
+            },
+            createdAt: Date.now()
+          });
+          if (state.unsubHost) state.unsubHost();
+          const handler = roomRef.on("value", (snap) => {
+            const data = snap.val();
+            if (!data) return;
+            if (data.players) {
+              state.hostPlayers = data.players;
+              renderHostPlayers();
+              if ($("host-lb-wrap").style.display === "block") renderHostLeaderboard();
+            }
+            if (data.currentQuestion && $("host-shared-banner").style.display === "flex") {
+              $("host-shared-val").textContent = data.currentQuestion.product;
+            }
+          });
+          state.unsubHost = () => roomRef.off("value", handler);
+        }
+      }
+
+      function pushSharedQuestion(q) {
+        if (isFirebaseReady && db && state.roomCode) {
+          db.ref(`rooms/${state.roomCode}/currentQuestion`).set(q);
+        }
+        localBroadcast({ type: "shared_question", roomCode: state.roomCode, question: q });
+      }
+
+      function startHostMatch() {
+        state.range = $("host-range").value;
+        state.classQuizMode = $("host-quiz-mode").value;
+        const settings = { range: state.range, duration: state.duration, quizMode: state.classQuizMode };
+        const firstQ = state.classQuizMode === "shared" ? makeQuestion(state.range) : null;
+
+        $("btn-host-start").style.display = "none";
+        $("btn-host-stop").style.display = "inline-block";
+        $("btn-host-csv").style.display = "inline-block";
+        $("host-lb-title").textContent = state.classQuizMode === "independent"
+          ? "🏆 即時排行榜與各別答題進度（進行中）"
+          : "🏆 即時排行榜（全班搶答進行中）";
+        renderHostLeaderboard();
+
+        if (state.classQuizMode === "shared" && firstQ) {
+          $("host-shared-val").textContent = firstQ.product;
+          $("host-shared-banner").style.display = "flex";
+        } else {
+          $("host-shared-banner").style.display = "none";
+        }
+
+        if (isFirebaseReady && db) {
+          const patch = { status: "playing", settings };
+          if (firstQ) patch.currentQuestion = firstQ;
+          db.ref(`rooms/${state.roomCode}`).update(patch);
+        }
+        localBroadcast({ type: "room_start", roomCode: state.roomCode, settings, currentQuestion: firstQ });
+
+        // 模擬學生自動跳分與答錯記錄
+        const bots = Object.values(state.hostPlayers).filter((p) => p.isBot);
+        if (bots.length) {
+          state.botTimerId = setInterval(() => {
+            const pick = bots[Math.floor(Math.random() * bots.length)];
+            const isCorrect = Math.random() > 0.25;
+            if (isCorrect) {
+              pick.combo = (pick.combo || 0) + 1;
+              pick.correctCount = (pick.correctCount || 0) + 1;
+              pick.score = (pick.score || 0) + 10 + Math.min(pick.combo, 5) * 2;
+            } else {
+              pick.combo = 0;
+              pick.wrongCount = (pick.wrongCount || 0) + 1;
+              const q = makeQuestion(state.range);
+              const fakeA = Math.max(2, q.a - 1);
+              pick.wrongRecords = pick.wrongRecords || [];
+              pick.wrongRecords.push(`目標${q.product}(誤選${fakeA}×${q.b}=${fakeA * q.b})`);
+            }
+            renderHostLeaderboard();
+          }, 1800);
+        }
+      }
+
+      function stopHostMatch() {
+        stopTimers();
+        $("btn-host-stop").style.display = "none";
+        $("btn-host-start").style.display = "inline-block";
+        $("btn-host-start").textContent = "🔄 重新開始比賽";
+        $("host-shared-banner").style.display = "none";
+        $("host-lb-title").textContent = "🏁 最終成績與答題記錄（可點上方按鈕下載 CSV）";
+        renderHostLeaderboard();
+
+        if (isFirebaseReady && db && state.roomCode) {
+          db.ref(`rooms/${state.roomCode}/status`).set("finished");
+        }
+        localBroadcast({ type: "room_end", roomCode: state.roomCode });
+      }
+
+      function downloadHostCsv() {
+        const header = ["名次", "學生姓名", "分數", "作答總題數", "答對題數", "答錯題數", "正確率", "答錯的題目明細"];
+        const rows = [header];
+        Object.values(state.hostPlayers)
+          .sort((a, b) => (b.score || 0) - (a.score || 0))
+          .forEach((p, idx) => {
+            const ok = p.correctCount || 0;
+            const ng = p.wrongCount || 0;
+            const total = ok + ng;
+            const acc = total ? Math.round((ok / total) * 100) + "%" : "0%";
+            const wrongText = Array.isArray(p.wrongRecords) && p.wrongRecords.length
+              ? p.wrongRecords.join("；")
+              : "無";
+            rows.push([
+              idx + 1,
+              `"${String(p.name || "").replace(/"/g, '""')}"`,
+              p.score || 0,
+              total,
+              ok,
+              ng,
+              acc,
+              `"${wrongText.replace(/"/g, '""')}"`
+            ]);
+          });
+        const csv = "\uFEFF" + rows.map((r) => r.join(",")).join("\n");
+        const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+        const a = document.createElement("a");
+        a.href = URL.createObjectURL(blob);
+        a.download = `水槍乘法答題記錄_${state.roomCode}.csv`;
+        a.click();
+      }
+
+      // === 學生加入與進度回傳 ===
+      function pushStudentProgress(score, combo) {
+        const payload = {
+          score,
+          combo,
+          correctCount: state.studentCorrect,
+          wrongCount: state.studentWrong,
+          wrongRecords: state.studentWrongRecords,
+          online: true,
+          updatedAt: Date.now()
+        };
+        if (isFirebaseReady && db && state.roomCode) {
+          db.ref(`rooms/${state.roomCode}/players/${state.studentId}`).update(payload);
+        }
+        localBroadcast({
+          type: "player_progress",
+          roomCode: state.roomCode,
+          id: state.studentId,
+          ...payload
+        });
+      }
+
+      function initAvatars() {
+        const wrap = $("join-avatars");
+        wrap.innerHTML = "";
+        AVATARS.forEach((av, idx) => {
+          const btn = document.createElement("button");
+          btn.type = "button";
+          btn.className = "avatar-btn" + (idx === 0 ? " active" : "");
+          btn.textContent = av;
+          btn.addEventListener("click", () => {
+            wrap.querySelectorAll(".avatar-btn").forEach((b) => b.classList.remove("active"));
+            btn.classList.add("active");
+            state.studentAvatar = av;
+          });
+          wrap.appendChild(btn);
+        });
+      }
+
+      function submitStudentJoin() {
+        const code = $("join-room-input").value.trim();
+        const name = $("join-name-input").value.trim();
+        if (!code || !name) {
+          alert("請輸入房間代碼與你的名字！");
+          return;
+        }
+        state.roomCode = code;
+        state.studentName = name;
+        state.mode = "student_wait";
+
+        const player = {
+          id: state.studentId,
+          name: state.studentName,
+          avatar: state.studentAvatar,
+          score: 0,
+          combo: 0,
+          correctCount: 0,
+          wrongCount: 0,
+          wrongRecords: [],
+          online: true,
+          updatedAt: Date.now()
+        };
+
+        $("join-wait-room").textContent = code;
+        $("join-waiting").style.display = "block";
+        $("btn-join-submit").disabled = true;
+
+        if (isFirebaseReady && db) {
+          const pRef = db.ref(`rooms/${code}/players/${state.studentId}`);
+          pRef.onDisconnect().update({ online: false });
+          pRef.set(player);
+
+          if (state.unsubStudent) state.unsubStudent();
+          const roomRef = db.ref(`rooms/${code}`);
+          const handler = roomRef.on("value", (snap) => {
+            const data = snap.val();
+            if (!data) return;
+            if (data.status === "playing" && state.mode === "student_wait") {
+              if (data.settings) {
+                state.range = data.settings.range || "all";
+                state.duration = data.settings.duration || 60;
+                state.classQuizMode = data.settings.quizMode || "independent";
+              }
+              if (data.currentQuestion) {
+                state.sharedQuestion = data.currentQuestion;
+                state.sharedQuestionId = data.currentQuestion.qid || 0;
+              }
+              startGame("student");
+            } else if (data.status === "playing" && state.mode === "student" && state.classQuizMode === "shared" && data.currentQuestion) {
+              applySharedQuestion(data.currentQuestion);
+            } else if (data.status === "finished" && (state.mode === "student" || state.mode === "student_wait")) {
+              finishGame("老師已結束本次全班比賽！");
+            }
+          });
+          state.unsubStudent = () => roomRef.off("value", handler);
+        }
+        localBroadcast({ type: "player_join", roomCode: code, player });
+      }
+
+      // === 綁定事件 ===
+      document.addEventListener("DOMContentLoaded", () => {
+        updateSyncBadge();
+        initAvatars();
+
+        $("btn-mode-solo").addEventListener("click", () => startGame("solo"));
+        $("btn-mode-duo").addEventListener("click", () => startGame("duo"));
+        $("btn-mode-host").addEventListener("click", openHostRoom);
+        $("btn-mode-join").addEventListener("click", () => {
+          $("join-waiting").style.display = "none";
+          $("btn-join-submit").disabled = false;
+          showScreen("screen-join");
+        });
+
+        $("btn-game-exit").addEventListener("click", () => { stopTimers(); showScreen("screen-home"); });
+        $("btn-host-back").addEventListener("click", () => { stopTimers(); showScreen("screen-home"); });
+        $("btn-join-back").addEventListener("click", () => { stopTimers(); showScreen("screen-home"); });
+
+        $("btn-host-start").addEventListener("click", startHostMatch);
+        $("btn-host-stop").addEventListener("click", stopHostMatch);
+        $("btn-host-next-q").addEventListener("click", () => {
+          const nextQ = makeQuestion(state.range);
+          $("host-shared-val").textContent = nextQ.product;
+          pushSharedQuestion(nextQ);
+        });
+        $("btn-host-bots").addEventListener("click", () => {
+          const samples = [
+            { id: "bot_1", name: "模擬-小鴨", avatar: "🦆", score: 0, combo: 0, correctCount: 0, wrongCount: 0, wrongRecords: [], isBot: true },
+            { id: "bot_2", name: "模擬-海豚", avatar: "🐬", score: 0, combo: 0, correctCount: 0, wrongCount: 0, wrongRecords: [], isBot: true },
+            { id: "bot_3", name: "模擬-章魚", avatar: "🐙", score: 0, combo: 0, correctCount: 0, wrongCount: 0, wrongRecords: [], isBot: true }
+          ];
+          samples.forEach((b) => state.hostPlayers[b.id] = b);
+          renderHostPlayers();
+        });
+        $("btn-host-copy").addEventListener("click", () => {
+          const url = getJoinUrl(state.roomCode);
+          if (navigator.clipboard) navigator.clipboard.writeText(url);
+          alert("已複製學生加入連結：\n" + url);
+        });
+        $("btn-host-csv").addEventListener("click", downloadHostCsv);
+        $("btn-host-qr-zoom").addEventListener("click", () => $("modal-qr").classList.add("active"));
+        $("btn-close-qr").addEventListener("click", () => $("modal-qr").classList.remove("active"));
+
+        $("btn-join-submit").addEventListener("click", submitStudentJoin);
+
+        $("btn-res-home").addEventListener("click", () => { $("modal-result").classList.remove("active"); showScreen("screen-home"); });
+        $("btn-res-again").addEventListener("click", () => { $("modal-result").classList.remove("active"); startGame(state.mode === "duo" ? "duo" : "solo"); });
+
+        const params = new URLSearchParams(window.location.search);
+        const autoRoom = params.get("room");
+        if (autoRoom) {
+          $("join-room-input").value = autoRoom;
+          $("qr-autofill-tip").style.display = "block";
+          showScreen("screen-join");
+          setTimeout(() => $("join-name-input").focus(), 120);
+        }
+      });
+    })();
+  </script>
+</body>
+</html>
